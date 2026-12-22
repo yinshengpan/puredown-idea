@@ -10,6 +10,7 @@ import com.intellij.ui.jcef.JBCefBrowser;
 import com.intellij.ui.jcef.JBCefBrowserBase;
 import com.intellij.ui.jcef.JBCefJSQuery;
 import com.intellij.util.ui.UIUtil;
+import com.puredown.i18n.PureDownI18n;
 import com.puredown.obsidian.PureDownWikiLinkResolver;
 import org.cef.browser.CefBrowser;
 import org.cef.browser.CefFrame;
@@ -20,6 +21,8 @@ import java.awt.*;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public class PureDownJBCefPreview implements Disposable {
 
@@ -31,6 +34,11 @@ public class PureDownJBCefPreview implements Disposable {
     private JEditorPane fallbackPane;
     private boolean isBrowserLoaded = false;
     private String pendingMarkdown = null;
+    private boolean outlineVisible = false;
+    private int outlineWidth = 224;
+    private IntConsumer jumpToLineHandler;
+    private Consumer<Boolean> outlineToggleHandler;
+    private IntConsumer outlineWidthHandler;
 
     public PureDownJBCefPreview(Project project, Document document, Disposable parentDisposable) {
         this.project = project;
@@ -58,7 +66,10 @@ public class PureDownJBCefPreview implements Disposable {
                         isBrowserLoaded = true;
                         String injectBridgeJs = "window.cefQuery = function(obj) {" +
                                 jsQuery.inject("obj.request") + "};\n" +
-                                "window.setTheme(" + !JBColor.isBright() + ");";
+                                "window.setTheme(" + !JBColor.isBright() + ");\n" +
+                                "if (window.setOutlineWidth) window.setOutlineWidth(" + outlineWidth + ");\n" +
+                                buildOutlineI18nJs() + "\n" +
+                                "if (window.setOutlineVisible) window.setOutlineVisible(" + outlineVisible + ");";
                         browser.getCefBrowser().executeJavaScript(injectBridgeJs, browser.getCefBrowser().getURL(), 0);
 
                         if (pendingMarkdown != null) {
@@ -167,6 +178,61 @@ public class PureDownJBCefPreview implements Disposable {
         }
     }
 
+    public void setJumpToLineHandler(IntConsumer handler) {
+        this.jumpToLineHandler = handler;
+    }
+
+    public void setOutlineToggleHandler(Consumer<Boolean> handler) {
+        this.outlineToggleHandler = handler;
+    }
+
+    public void setOutlineWidthHandler(IntConsumer handler) {
+        this.outlineWidthHandler = handler;
+    }
+
+    public void setOutlineVisible(boolean visible) {
+        this.outlineVisible = visible;
+        if (jbCefBrowser != null && isBrowserLoaded) {
+            jbCefBrowser.getCefBrowser().executeJavaScript(
+                    "if (window.setOutlineVisible) window.setOutlineVisible(" + visible + ");",
+                    jbCefBrowser.getCefBrowser().getURL(),
+                    0
+            );
+        }
+    }
+
+    public void setOutlineWidth(int width) {
+        this.outlineWidth = Math.max(160, Math.min(360, width));
+        if (jbCefBrowser != null && isBrowserLoaded) {
+            jbCefBrowser.getCefBrowser().executeJavaScript(
+                    "if (window.setOutlineWidth) window.setOutlineWidth(" + this.outlineWidth + ");",
+                    jbCefBrowser.getCefBrowser().getURL(),
+                    0
+            );
+        }
+    }
+
+    public void updateI18n() {
+        if (jbCefBrowser != null && isBrowserLoaded) {
+            jbCefBrowser.getCefBrowser().executeJavaScript(
+                    buildOutlineI18nJs(),
+                    jbCefBrowser.getCefBrowser().getURL(),
+                    0
+            );
+        }
+    }
+
+    private String buildOutlineI18nJs() {
+        return "if (window.setOutlineI18n) window.setOutlineI18n({" +
+                "title:" + jsonEncode(PureDownI18n.message("目录导航", "Outline")) + "," +
+                "collapse:" + jsonEncode(PureDownI18n.message("收起目录", "Collapse outline")) + "," +
+                "expand:" + jsonEncode(PureDownI18n.message("展开目录", "Expand outline")) + "," +
+                "searchPlaceholder:" + jsonEncode(PureDownI18n.message("搜索标题...", "Filter headings...")) + "," +
+                "empty:" + jsonEncode(PureDownI18n.message("未找到匹配标题", "No matching headings")) + "," +
+                "resizer:" + jsonEncode(PureDownI18n.message("拖拽调整宽度", "Drag to resize")) +
+                "});";
+    }
+
     private void handleJsRequest(String request) {
         if (request == null) return;
         if (request.startsWith("toggleCheckbox:")) {
@@ -189,6 +255,33 @@ public class PureDownJBCefPreview implements Disposable {
                 String cmd = java.net.URLDecoder.decode(encoded, StandardCharsets.UTF_8);
                 com.puredown.runner.PureDownCommandRunner.runCommand(project, cmd);
             } catch (Exception ignored) {}
+        } else if (request.startsWith("jumpToLine:")) {
+            String lineStr = request.substring("jumpToLine:".length()).trim();
+            try {
+                int line = Integer.parseInt(lineStr);
+                IntConsumer handler = this.jumpToLineHandler;
+                if (handler != null) {
+                    SwingUtilities.invokeLater(() -> handler.accept(line));
+                }
+            } catch (NumberFormatException ignored) {}
+        } else if (request.startsWith("outlineToggled:")) {
+            String val = request.substring("outlineToggled:".length()).trim();
+            boolean visible = Boolean.parseBoolean(val);
+            this.outlineVisible = visible;
+            Consumer<Boolean> handler = this.outlineToggleHandler;
+            if (handler != null) {
+                SwingUtilities.invokeLater(() -> handler.accept(visible));
+            }
+        } else if (request.startsWith("outlineWidth:")) {
+            String widthStr = request.substring("outlineWidth:".length()).trim();
+            try {
+                int width = Math.max(160, Math.min(360, Integer.parseInt(widthStr)));
+                this.outlineWidth = width;
+                IntConsumer handler = this.outlineWidthHandler;
+                if (handler != null) {
+                    SwingUtilities.invokeLater(() -> handler.accept(width));
+                }
+            } catch (NumberFormatException ignored) {}
         }
     }
 

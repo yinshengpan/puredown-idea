@@ -2,7 +2,10 @@ package com.puredown.editor;
 
 import com.intellij.codeHighlighting.BackgroundEditorHighlighter;
 import com.intellij.openapi.actionSystem.*;
+import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
+import com.intellij.openapi.editor.LogicalPosition;
+import com.intellij.openapi.editor.ScrollType;
 import com.intellij.openapi.editor.VisualPosition;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
@@ -47,6 +50,8 @@ public class PureDownSplitEditor extends UserDataHolderBase implements FileEdito
 
     private SplitLayoutMode layoutMode = SplitLayoutMode.SPLIT;
     private boolean isSyncScrollEnabled = true;
+    private boolean isOutlineVisible = false;
+    private volatile long suppressPreviewScrollSyncUntil = 0L;
     private ActionToolbar actionToolbar;
     private VisibleAreaListener visibleAreaListener;
     private volatile boolean myDisposed = false;
@@ -62,6 +67,14 @@ public class PureDownSplitEditor extends UserDataHolderBase implements FileEdito
         PureDownSettings settings = PureDownSettings.getInstance();
         this.layoutMode = settings.getDefaultLayoutMode();
         this.isSyncScrollEnabled = settings.isSyncScrolling();
+
+        preview.setOutlineWidth(settings.getPreviewOutlineWidth());
+        preview.setJumpToLineHandler(this::navigateEditorToLine);
+        preview.setOutlineToggleHandler(visible -> {
+            this.isOutlineVisible = visible;
+            refreshToolbar();
+        });
+        preview.setOutlineWidthHandler(width -> PureDownSettings.getInstance().setPreviewOutlineWidth(width));
 
         Disposer.register(this, textEditor);
         Disposer.register(this, preview);
@@ -81,15 +94,8 @@ public class PureDownSplitEditor extends UserDataHolderBase implements FileEdito
 
         // Settings change listener for instant dynamic i18n & preference updates
         PureDownSettings.SettingsChangeListener settingsListener = () -> {
-            if (actionToolbar != null) {
-                try {
-                    ActionToolbar.class.getMethod("updateActionsAsync").invoke(actionToolbar);
-                } catch (Throwable ignored) {
-                    try {
-                        ActionToolbar.class.getMethod("updateActionsImmediately").invoke(actionToolbar);
-                    } catch (Throwable ignored2) {}
-                }
-            }
+            refreshToolbar();
+            preview.updateI18n();
             if (statusBarPanel != null) {
                 statusBarPanel.updateCaretInfo();
                 statusBarPanel.updateStats();
@@ -112,6 +118,7 @@ public class PureDownSplitEditor extends UserDataHolderBase implements FileEdito
             @Override
             public void visibleAreaChanged(@NotNull VisibleAreaEvent e) {
                 if (!isSyncScrollEnabled || layoutMode == SplitLayoutMode.EDITOR_ONLY) return;
+                if (System.currentTimeMillis() < suppressPreviewScrollSyncUntil) return;
                 Editor ed = textEditor.getEditor();
                 VisualPosition vp = ed.xyToVisualPosition(e.getNewRectangle().getLocation());
                 int line = ed.visualToLogicalPosition(vp).line;
@@ -196,6 +203,30 @@ public class PureDownSplitEditor extends UserDataHolderBase implements FileEdito
             }
         });
 
+        actionGroup.add(new ToggleAction(
+                com.puredown.i18n.PureDownI18n.message("目录导航", "Outline"),
+                com.puredown.i18n.PureDownI18n.message("显示或隐藏预览区左侧目录导航", "Show or hide preview outline sidebar"),
+                PureDownIcons.OUTLINE) {
+            @Override
+            public boolean isSelected(@NotNull AnActionEvent e) {
+                return isOutlineVisible;
+            }
+
+            @Override
+            public void setSelected(@NotNull AnActionEvent e, boolean state) {
+                isOutlineVisible = state;
+                preview.setOutlineVisible(state);
+            }
+
+            @Override
+            public void update(@NotNull AnActionEvent e) {
+                super.update(e);
+                e.getPresentation().setText(com.puredown.i18n.PureDownI18n.message("目录导航", "Outline"));
+                e.getPresentation().setDescription(com.puredown.i18n.PureDownI18n.message("显示或隐藏预览区左侧目录导航", "Show or hide preview outline sidebar"));
+                e.getPresentation().setEnabled(layoutMode != SplitLayoutMode.EDITOR_ONLY);
+            }
+        });
+
         actionGroup.addSeparator();
 
         actionGroup.add(new PureDownToggleTaskAction());
@@ -224,19 +255,48 @@ public class PureDownSplitEditor extends UserDataHolderBase implements FileEdito
             case EDITOR_ONLY -> {
                 splitter.setFirstComponent(textEditor.getComponent());
                 splitter.setSecondComponent(null);
+                isOutlineVisible = false;
             }
             case PREVIEW_ONLY -> {
                 splitter.setFirstComponent(null);
                 splitter.setSecondComponent(preview.getComponent());
+                isOutlineVisible = PureDownSettings.getInstance().isShowPreviewOutline();
             }
             case SPLIT -> {
                 splitter.setFirstComponent(textEditor.getComponent());
                 splitter.setSecondComponent(preview.getComponent());
                 splitter.setProportion(0.5f);
+                isOutlineVisible = false;
             }
         }
+        preview.setOutlineVisible(isOutlineVisible);
+        refreshToolbar();
         splitter.revalidate();
         splitter.repaint();
+    }
+
+    private void refreshToolbar() {
+        if (actionToolbar == null) return;
+        try {
+            ActionToolbar.class.getMethod("updateActionsAsync").invoke(actionToolbar);
+        } catch (Throwable ignored) {
+            try {
+                ActionToolbar.class.getMethod("updateActionsImmediately").invoke(actionToolbar);
+            } catch (Throwable ignored2) {}
+        }
+    }
+
+    private void navigateEditorToLine(int line) {
+        if (myDisposed || !isSyncScrollEnabled) return;
+        Editor ed = textEditor.getEditor();
+        Document doc = ed.getDocument();
+        int lineCount = doc.getLineCount();
+        if (lineCount <= 0) return;
+
+        int targetLine = Math.max(0, Math.min(line, lineCount - 1));
+        suppressPreviewScrollSyncUntil = System.currentTimeMillis() + 600L;
+        ed.getCaretModel().moveToLogicalPosition(new LogicalPosition(targetLine, 0));
+        ed.getScrollingModel().scrollToCaret(ScrollType.CENTER);
     }
 
     private void schedulePreviewUpdate() {

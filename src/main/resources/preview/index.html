@@ -7,17 +7,32 @@
   <link rel="stylesheet" href="vendor/katex.min.css">
   <link rel="stylesheet" href="vendor/github.min.css">
   <link rel="stylesheet" href="puredown.css">
-  <style>
-    /* Inline base styles */
-    #puredown-content {
-      max-width: 920px;
-      margin: 0 auto;
-    }
-  </style>
 </head>
-<body>
-  <div id="puredown-content">
-    <p style="color: #888;">Rendering markdown...</p>
+<body class="puredown-preview-app">
+  <div id="puredown-app" class="sidebar-collapsed no-headings">
+    <aside id="puredown-sidebar" class="puredown-sidebar" aria-label="Outline">
+      <div class="sidebar-header">
+        <span class="sidebar-title" id="sidebar-title">目录导航</span>
+        <button id="sidebar-collapse-btn" class="sidebar-icon-btn" type="button" title="收起目录" aria-label="Collapse outline">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-search-wrap" id="sidebar-search-wrap" style="display: none;">
+        <input id="sidebar-search-input" class="sidebar-search-input" type="text" placeholder="搜索标题..." autocomplete="off" spellcheck="false" />
+        <button id="sidebar-search-clear" class="sidebar-search-clear" type="button" style="display: none;" aria-label="Clear">×</button>
+      </div>
+      <nav id="puredown-outline-list" class="outline-list"></nav>
+      <div id="sidebar-resizer" class="sidebar-resizer" title="拖拽调整宽度"></div>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <button id="sidebar-expand-btn" class="sidebar-expand-btn" type="button" title="展开目录" aria-label="Expand outline" style="display: none;">
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h8.5M2.5 12h10"/></svg>
+    </button>
+    <main id="puredown-main">
+      <div id="puredown-content">
+        <p style="color: #888;">Rendering markdown...</p>
+      </div>
+    </main>
   </div>
   <script src="vendor/katex.min.js"></script>
   <script src="vendor/highlight.min.js"></script>

@@ -100,6 +100,30 @@ public class PureDownHtmlGeneratorTest {
         Assert.assertTrue(html.contains("Unified-Andorid"));
     }
 
+    @Test
+    public void testDuplicateHeadingSlugsAreUnique() {
+        String md = "[TOC]\n\n" +
+                "## Overview\n\n" +
+                "First section.\n\n" +
+                "## Overview\n\n" +
+                "Second section.\n\n" +
+                "## 1. 简介\n\n" +
+                "### 1. 目标\n";
+
+        String html = PureDownHtmlGenerator.generateHtml(md);
+
+        Assert.assertEquals(1, countOccurrences(html, "id=\"overview\""));
+        Assert.assertEquals(1, countOccurrences(html, "id=\"overview-2\""));
+        Assert.assertEquals(1, countOccurrences(html, "id=\"1\""));
+        Assert.assertEquals(1, countOccurrences(html, "id=\"1-2\""));
+
+        // Verify [TOC] links match the deduplicated slugs
+        Assert.assertEquals(1, countOccurrences(html, "href=\"#overview\""));
+        Assert.assertEquals(1, countOccurrences(html, "href=\"#overview-2\""));
+        Assert.assertEquals(1, countOccurrences(html, "href=\"#1\""));
+        Assert.assertEquals(1, countOccurrences(html, "href=\"#1-2\""));
+    }
+
     public static void main(String[] args) {
         PureDownHtmlGeneratorTest test = new PureDownHtmlGeneratorTest();
         test.testOrderedListGrouping();
@@ -114,6 +138,8 @@ public class PureDownHtmlGeneratorTest {
         System.out.println("PASS: testNestedCodeBlockInList");
         test.testConsecutiveBlockquotes();
         System.out.println("PASS: testConsecutiveBlockquotes");
+        test.testDuplicateHeadingSlugsAreUnique();
+        System.out.println("PASS: testDuplicateHeadingSlugsAreUnique");
 
         // Verify the user's specific test case
         String userSnippet = "# AI 工具开发说明\n" +

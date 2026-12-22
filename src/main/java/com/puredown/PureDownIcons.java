@@ -22,6 +22,7 @@ public final class PureDownIcons {
     public static final Icon PREVIEW = IconLoader.getIcon("/icons/preview.svg", PureDownIcons.class);
     public static final Icon EDITOR = IconLoader.getIcon("/icons/editor.svg", PureDownIcons.class);
     public static final Icon SYNC = IconLoader.getIcon("/icons/sync.svg", PureDownIcons.class);
+    public static final Icon OUTLINE = IconLoader.getIcon("/icons/outline.svg", PureDownIcons.class);
     public static final Icon LINK = IconLoader.getIcon("/icons/link.svg", PureDownIcons.class);
     public static final Icon EXPORT = IconLoader.getIcon("/icons/export.svg", PureDownIcons.class);
     public static final Icon COPY = IconLoader.getIcon("/icons/copy.svg", PureDownIcons.class);

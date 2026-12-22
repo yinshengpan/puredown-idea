@@ -23,6 +23,7 @@ public class PureDownConfigurable implements SearchableConfigurable {
     private ComboBox<AppLanguage> languageCombo;
     private ComboBox<LayoutModeItem> defaultLayoutCombo;
     private JBCheckBox syncScrollingCheckBox;
+    private JBCheckBox showPreviewOutlineCheckBox;
     private JBCheckBox showStatusBarStatsCheckBox;
     private JBCheckBox enableYamlCheckBox;
     private JBCheckBox enableTocCheckBox;
@@ -74,6 +75,10 @@ public class PureDownConfigurable implements SearchableConfigurable {
                 "启用双向同步滚动 (Synchronized Scrolling)",
                 "Synchronize editor and preview scrolling"));
 
+        showPreviewOutlineCheckBox = new JBCheckBox(PureDownI18n.message(
+                "预览模式默认显示左侧目录导航 (Outline Sidebar)",
+                "Show left outline sidebar by default in Preview mode"));
+
         showStatusBarStatsCheckBox = new JBCheckBox(PureDownI18n.message(
                 "显示底部文档统计栏 (字符 / 词数 / 行数 / 预估阅读时间)",
                 "Show document statistics bar (chars / words / lines / reading time)"));
@@ -112,6 +117,7 @@ public class PureDownConfigurable implements SearchableConfigurable {
                 .addSeparator(15)
                 .addComponent(new JBLabel(PureDownI18n.message("编辑器与交互设置:", "Editor & Interaction:")), 1)
                 .addComponent(syncScrollingCheckBox, 1)
+                .addComponent(showPreviewOutlineCheckBox, 1)
                 .addComponent(showStatusBarStatsCheckBox, 1)
                 .addSeparator(15)
                 .addComponent(new JBLabel(PureDownI18n.message("语法扩展与高级渲染:", "Markdown Extensions & Rendering:")), 1)
@@ -137,6 +143,7 @@ public class PureDownConfigurable implements SearchableConfigurable {
         return selectedLang != settings.getLanguage() ||
                 selectedMode != settings.getDefaultLayoutMode() ||
                 syncScrollingCheckBox.isSelected() != settings.isSyncScrolling() ||
+                showPreviewOutlineCheckBox.isSelected() != settings.isShowPreviewOutline() ||
                 showStatusBarStatsCheckBox.isSelected() != settings.isShowStatusBarStats() ||
                 enableYamlCheckBox.isSelected() != settings.isEnableYamlFrontMatter() ||
                 enableTocCheckBox.isSelected() != settings.isEnableInDocToc() ||
@@ -158,6 +165,7 @@ public class PureDownConfigurable implements SearchableConfigurable {
             settings.setDefaultLayoutMode(selectedItem.mode);
         }
         settings.setSyncScrolling(syncScrollingCheckBox.isSelected());
+        settings.setShowPreviewOutline(showPreviewOutlineCheckBox.isSelected());
         settings.setShowStatusBarStats(showStatusBarStatsCheckBox.isSelected());
         settings.setEnableYamlFrontMatter(enableYamlCheckBox.isSelected());
         settings.setEnableInDocToc(enableTocCheckBox.isSelected());
@@ -181,6 +189,7 @@ public class PureDownConfigurable implements SearchableConfigurable {
             }
         }
         syncScrollingCheckBox.setSelected(settings.isSyncScrolling());
+        showPreviewOutlineCheckBox.setSelected(settings.isShowPreviewOutline());
         showStatusBarStatsCheckBox.setSelected(settings.isShowStatusBarStats());
         enableYamlCheckBox.setSelected(settings.isEnableYamlFrontMatter());
         enableTocCheckBox.setSelected(settings.isEnableInDocToc());

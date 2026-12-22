@@ -1,5 +1,5 @@
 <idea-plugin>
-    <version>1.0.4</version>
+    <version>1.0.5</version>
     <idea-version since-build="233"/>
     <id>com.puredown.markdown</id>
     <name>PureDown</name>
@@ -29,6 +29,12 @@
     ]]></description>
 
     <change-notes><![CDATA[
+    <b>Version 1.0.5</b>
+    <ul>
+        <li>Added collapsible left outline navigation sidebar in preview with ScrollSpy active heading tracking, search filter (auto-shown for 6+ headings), and drag-to-resize width (160px–360px).</li>
+        <li>Added toolbar Outline toggle action, persistent settings option (enabled by default in Preview Only mode), and bidirectional editor jump with scroll-sync loop prevention.</li>
+        <li>Deduplicated heading slugs to ensure unique anchors for repeated English and numbered Chinese headings as well as in-document [TOC] links.</li>
+    </ul>
     <b>Version 1.0.4</b>
     <ul>
         <li>Fixed list item parser to support nested code blocks (including diff/kotlin blocks), preventing backtick leakage and layout distortion.</li>

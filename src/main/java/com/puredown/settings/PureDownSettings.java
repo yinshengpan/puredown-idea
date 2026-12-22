@@ -18,6 +18,8 @@ public class PureDownSettings implements PersistentStateComponent<PureDownSettin
     private SplitLayoutMode defaultLayoutMode = SplitLayoutMode.SPLIT;
     private com.puredown.i18n.AppLanguage language = com.puredown.i18n.AppLanguage.AUTO;
     private boolean syncScrolling = true;
+    private boolean showPreviewOutline = true;
+    private int previewOutlineWidth = 224;
     private boolean showStatusBarStats = true;
     private boolean enableYamlFrontMatter = true;
     private boolean enableInDocToc = true;
@@ -84,6 +86,22 @@ public class PureDownSettings implements PersistentStateComponent<PureDownSettin
 
     public void setSyncScrolling(boolean syncScrolling) {
         this.syncScrolling = syncScrolling;
+    }
+
+    public boolean isShowPreviewOutline() {
+        return showPreviewOutline;
+    }
+
+    public void setShowPreviewOutline(boolean showPreviewOutline) {
+        this.showPreviewOutline = showPreviewOutline;
+    }
+
+    public int getPreviewOutlineWidth() {
+        return Math.max(160, Math.min(360, previewOutlineWidth));
+    }
+
+    public void setPreviewOutlineWidth(int previewOutlineWidth) {
+        this.previewOutlineWidth = Math.max(160, Math.min(360, previewOutlineWidth));
     }
 
     public boolean isShowStatusBarStats() {

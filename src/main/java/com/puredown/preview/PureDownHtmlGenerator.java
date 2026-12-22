@@ -4,9 +4,11 @@ import com.puredown.table.PureDownTableParser;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -132,6 +134,7 @@ public final class PureDownHtmlGenerator {
         String[] rawLines = markdown.split("\n", -1);
         StringBuilder out = new StringBuilder();
         List<TocEntry> tocList = new ArrayList<>();
+        Set<String> usedSlugs = new HashSet<>();
         Map<String, String> footnotes = new LinkedHashMap<>();
 
         int i = 0;
@@ -269,8 +272,13 @@ public final class PureDownHtmlGenerator {
                 }
                 if (level >= 1 && level <= 6 && trimmed.length() > level && trimmed.charAt(level) == ' ') {
                     String headingText = trimmed.substring(level + 1).trim();
-                    String slug = headingText.toLowerCase().replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-+|-+$", "");
-                    if (slug.isEmpty()) slug = "heading-" + i;
+                    String baseSlug = headingText.toLowerCase().replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-+|-+$", "");
+                    if (baseSlug.isEmpty()) baseSlug = "heading-" + i;
+                    String slug = baseSlug;
+                    int suffix = 2;
+                    while (!usedSlugs.add(slug)) {
+                        slug = baseSlug + "-" + suffix++;
+                    }
                     tocList.add(new TocEntry(level, headingText, slug));
 
                     out.append("<h").append(level).append(" id=\"").append(slug).append("\" data-source-line=\"").append(i).append("\">")
