@@ -49,4 +49,22 @@ tasks {
             "IU-2024.3.5"
         ))
     }
+    signPlugin {
+        certificateChain.set(providers.environmentVariable("CERTIFICATE_CHAIN"))
+        privateKey.set(providers.environmentVariable("PRIVATE_KEY"))
+        password.set(providers.environmentVariable("PRIVATE_KEY_PASSWORD"))
+    }
+    publishPlugin {
+        token.set(providers.environmentVariable("PUBLISH_TOKEN"))
+        channels.set(
+            providers.environmentVariable("PUBLISH_CHANNEL")
+                .map { value ->
+                    value.split(',')
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .ifEmpty { listOf("default") }
+                }
+                .orElse(listOf("default"))
+        )
+    }
 }
